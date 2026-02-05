@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Agora Video Call</title>
+
+<script src="https://download.agora.io/sdk/release/AgoraRTC_N.js"></script>
+
+<style>
+body {
+  margin: 0;
+  font-family: "Segoe UI", sans-serif;
+  background: #f4f6f8;
+}
+
+header {
+  background: #1f2937;
+  color: white;
+  padding: 16px 24px;
+  font-size: 20px;
+}
+
+.controls {
+  padding: 15px;
+  text-align: center;
+}
+
+button {
+  padding: 10px 20px;
+  margin: 0 5px;
+  border: none;
+  border-radius: 6px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.join {
+  background: #10b981;
+  color: white;
+}
+
+.leave {
+  background: #ef4444;
+  color: white;
+}
+
+button:hover {
+  opacity: 0.9;
+}
+
+.container {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  padding: 20px;
+  flex-wrap: wrap;
+}
+
+.video-card {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+  padding: 10px;
+  width: 360px;
+}
+
+.video-title {
+  text-align: center;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.video {
+  width: 100%;
+  height: 240px;
+  background: black;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.remote {
+  margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>📹 Agora Video Call</header>
+
+<div class="controls">
+  <button class="join" onclick="join()">Join Call</button>
+  <button class="leave" onclick="leave()">Leave Call</button>
+</div>
+
+<div class="container">
+  <div class="video-card">
+    <div class="video-title">Local Video</div>
+    <div id="local" class="video"></div>
+  </div>
+
+  <div class="video-card">
+    <div class="video-title">Remote Video</div>
+    <div id="remote-container"></div>
+  </div>
+</div>
+
+<script>
+const client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
+
+const appId = "b312aec6f9214719b9151e2705d33dbd";
+const channel = "test";
+const token = "007eJxTYChx3py++3OIztxfyQsPl22v2vCtxypfzzlv8z4loQ8SX58qMCQZGxolpiabpVkaGZqYG1omWRqaGqYamRuYphgbpySl8C5syWwIZGRgvBTJBCTBEMRnYShJLS5hYAAAt+0gQg==";
+const uid = null;
+
+let localTrack;
+
+async function join() {
+  await client.join(appId, channel, token, uid);
+
+  localTrack = await AgoraRTC.createCameraVideoTrack();
+  await client.publish(localTrack);
+  localTrack.play("local");
+}
+
+client.on("user-published", async (user, mediaType) => {
+  await client.subscribe(user, mediaType);
+
+  if (mediaType === "video") {
+    const div = document.createElement("div");
+    div.id = user.uid;
+    div.className = "video remote";
+    document.getElementById("remote-container").appendChild(div);
+    user.videoTrack.play(div);
+  }
+
+  if (mediaType === "audio") {
+    user.audioTrack.play();
+  }
+});
+
+client.on("user-unpublished", user => {
+  const el = document.getElementById(user.uid);
+  if (el) el.remove();
+});
+
+async function leave() {
+  if (localTrack) {
+    localTrack.stop();
+    localTrack.close();
+  }
+  await client.leave();
+  document.getElementById("local").innerHTML = "";
+  document.getElementById("remote-container").innerHTML = "";
+}
+</script>
+
+</body>
+</html>
